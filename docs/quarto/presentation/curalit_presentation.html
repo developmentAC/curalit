@@ -442,7 +442,7 @@
   <meta name="generator" content="quarto-1.6.40">
 
   <meta name="author" content="CuraLit Project">
-  <meta name="dcterms.date" content="2026-10-02">
+  <meta name="dcterms.date" content="2026-12-02">
   <title>CuraLit</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3677,7 +3677,7 @@ CuraLit Project
 </div>
 </div>
 
-  <p class="date">2026-10-02</p>
+  <p class="date">2026-12-02</p>
 </section>
 <section>
 <section id="welcome" class="title-slide slide level1 center" data-background-color="#e7f3ff">
@@ -3741,9 +3741,9 @@ CuraLit Project
 </div>
 </div>
 <ul>
-<li>Runs <strong>locally</strong> (via Ollama): your questions stay private</li>
+<li>Runs on your computer or a shared server with Ollama</li>
 <li>Answers are grounded in real, citable papers</li>
-<li>A <strong>fact-check database</strong> catches invented PMIDs, authors, and DOIs</li>
+<li>A <strong>verification database</strong> helps check PMIDs, authors, and DOIs</li>
 <li>Use it from the <strong>browser</strong> or the command line</li>
 </ul>
 </section>
@@ -3800,8 +3800,8 @@ CuraLit Project
 <li><strong>Verify</strong>: citations are checked against a SQLite database</li>
 </ol>
 </section>
-<section id="two-ways-to-build-a-model" class="slide level2">
-<h2>Two Ways to Build a Model</h2>
+<section id="models-and-rag" class="slide level2">
+<h2>Models and RAG</h2>
 <div class="columns">
 <div class="column" style="width:50%;">
 <h3 id="rag-recommended">RAG (recommended)</h3>
@@ -3811,11 +3811,11 @@ CuraLit Project
 <li>Works with the fact-check database</li>
 </ul>
 </div><div class="column" style="width:50%;">
-<h3 id="fine-tuned-model-optional">Fine-tuned model (optional)</h3>
+<h3 id="dedicated-model-optional">Dedicated model (optional)</h3>
 <ul>
-<li>A standalone Ollama model</li>
-<li>Easy to share with colleagues</li>
-<li>Created with <code>curalit generate</code></li>
+<li><code>curalit generate</code> creates a Modelfile and training data</li>
+<li><code>ollama create</code> configures a model from the base model</li>
+<li>This does <strong>not</strong> fine-tune the model; RAG supplies article context</li>
 </ul>
 </div></div>
 </section></section>
@@ -3859,21 +3859,26 @@ CuraLit Project
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="https://rustup.rs">Rust</a></td>
-<td>Builds the CuraLit program</td>
-<td>Everything</td>
+<td><a href="https://docs.docker.com/get-docker/">Docker</a></td>
+<td>Runs the packaged services</td>
+<td>Docker setup</td>
 </tr>
 <tr class="even">
+<td><a href="https://rustup.rs">Rust</a></td>
+<td>Builds the CuraLit program</td>
+<td>Native setup</td>
+</tr>
+<tr class="odd">
 <td><a href="https://ollama.ai/download">Ollama</a></td>
 <td>Runs AI models on your computer</td>
 <td>Models and RAG</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="https://qdrant.tech/">Qdrant</a> (via Docker)</td>
 <td>Stores article embeddings</td>
 <td>RAG only</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="https://astral.sh/uv/">uv</a></td>
 <td>Manages the Python parts</td>
 <td>Charts and browser UI</td>
@@ -3889,16 +3894,38 @@ CuraLit Project
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p>Recommended: 8 GB+ RAM and free disk space for PubMed files.</p>
+<p>Docker setup includes CuraLit, Ollama, and Qdrant. Native setup installs them separately.</p>
 </div>
 </div>
 </div>
 </section>
+<section id="quick-start-with-docker" class="slide level2">
+<h2>Quick Start with Docker</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href></a><span class="fu">git</span> clone https://github.com/developmentAC/curalit.git</span>
+<span id="cb1-2"><a href></a><span class="bu">cd</span> curalit</span>
+<span id="cb1-3"><a href></a><span class="ex">./start_curalit.sh</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<ul>
+<li>Open <a href="http://localhost:5050" class="uri">http://localhost:5050</a></li>
+<li>Put PubMed XML files in <code>data/</code>; results go to <code>0_out/</code></li>
+<li>The default published image contains the 0.4.4 CLI; the checkout supplies the web UI</li>
+<li>For the current CLI, build from the checkout with <code>docker compose up -d --build</code></li>
+</ul>
+</section>
+<section id="shared-linux-server" class="slide level2">
+<h2>Shared Linux Server</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href></a><span class="ex">./start_curalit_server.sh</span> <span class="at">--public</span> <span class="at">--port</span> 5050</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<ul>
+<li>Download PubMed XML files from the NCBI PubMed archive</li>
+<li>Results and models persist across restarts</li>
+<li>The web app has no login: restrict network access or add authentication</li>
+<li>Each Zip-to run creates a separate model and index; remove them when no longer needed</li>
+</ul>
+</section>
 <section id="step-1a-install-rust-and-uv-mac-linux" class="slide level2">
 <h2>Step 1a: Install Rust and uv (Mac / Linux)</h2>
 <p>Open <strong>Terminal</strong>, then run:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href></a><span class="ex">curl</span> <span class="at">--proto</span> <span class="st">&#39;=https&#39;</span> <span class="at">--tlsv1.2</span> <span class="at">-sSf</span> https://sh.rustup.rs <span class="kw">|</span> <span class="fu">sh</span>   <span class="co"># Rust</span></span>
-<span id="cb1-2"><a href></a><span class="ex">curl</span> <span class="at">-LsSf</span> https://astral.sh/uv/install.sh <span class="kw">|</span> <span class="fu">sh</span>                  <span class="co"># uv</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href></a><span class="ex">curl</span> <span class="at">--proto</span> <span class="st">&#39;=https&#39;</span> <span class="at">--tlsv1.2</span> <span class="at">-sSf</span> https://sh.rustup.rs <span class="kw">|</span> <span class="fu">sh</span>   <span class="co"># Rust</span></span>
+<span id="cb3-2"><a href></a><span class="ex">curl</span> <span class="at">-LsSf</span> https://astral.sh/uv/install.sh <span class="kw">|</span> <span class="fu">sh</span>                  <span class="co"># uv</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Close and reopen the terminal afterwards.</p>
 </section>
 <section id="step-1b-install-rust-and-uv-windows" class="slide level2">
@@ -3907,7 +3934,7 @@ CuraLit Project
 <li>Download the installer from <a href="https://rustup.rs">rustup.rs</a> (it may ask for the Visual Studio C++ Build Tools)</li>
 <li>Open <strong>PowerShell</strong> and run:</li>
 </ol>
-<div class="sourceCode" id="cb2"><pre class="sourceCode numberSource powershell number-lines code-with-copy"><code class="sourceCode powershell"><span id="cb2-1"><a href></a>powershell <span class="op">-</span>ExecutionPolicy ByPass <span class="op">-</span>c <span class="st">&quot;irm https://astral.sh/uv/install.ps1 | iex&quot;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode numberSource powershell number-lines code-with-copy"><code class="sourceCode powershell"><span id="cb4-1"><a href></a>powershell <span class="op">-</span>ExecutionPolicy ByPass <span class="op">-</span>c <span class="st">&quot;irm https://astral.sh/uv/install.ps1 | iex&quot;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <ol start="3" type="1">
 <li>Install <a href="https://git-scm.com/downloads">Git</a> and <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a></li>
 </ol>
@@ -3915,8 +3942,8 @@ CuraLit Project
 <section id="step-1c-install-ollama-and-models" class="slide level2">
 <h2>Step 1c: Install Ollama and Models</h2>
 <p>Install Ollama from <a href="https://ollama.ai/download">ollama.ai/download</a> (all systems), then:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href></a><span class="ex">ollama</span> pull llama3</span>
-<span id="cb3-2"><a href></a><span class="ex">ollama</span> pull nomic-embed-text</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href></a><span class="ex">ollama</span> pull llama3</span>
+<span id="cb5-2"><a href></a><span class="ex">ollama</span> pull nomic-embed-text</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -3933,16 +3960,16 @@ CuraLit Project
 </section>
 <section id="step-2-get-curalit" class="slide level2">
 <h2>Step 2: Get CuraLit</h2>
-<div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href></a><span class="fu">git</span> clone git@github.com:developmentAC/curalit.git</span>
-<span id="cb4-2"><a href></a><span class="bu">cd</span> curalit</span>
-<span id="cb4-3"><a href></a></span>
-<span id="cb4-4"><a href></a><span class="ex">cargo</span> build <span class="at">--release</span>     <span class="co"># builds the program (a few minutes)</span></span>
-<span id="cb4-5"><a href></a><span class="ex">uv</span> sync                   <span class="co"># installs the Python parts</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href></a><span class="fu">git</span> clone git@github.com:developmentAC/curalit.git</span>
+<span id="cb6-2"><a href></a><span class="bu">cd</span> curalit</span>
+<span id="cb6-3"><a href></a></span>
+<span id="cb6-4"><a href></a><span class="ex">cargo</span> build <span class="at">--release</span>     <span class="co"># builds the program (a few minutes)</span></span>
+<span id="cb6-5"><a href></a><span class="ex">uv</span> sync                   <span class="co"># installs the Python parts</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </section>
 <section id="step-2b-check-it-worked" class="slide level2">
 <h2>Step 2b: Check It Worked</h2>
-<div class="sourceCode" id="cb5"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href></a><span class="ex">./target/release/curalit</span> <span class="at">--version</span>        <span class="co"># Mac / Linux</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="sourceCode" id="cb6"><pre class="sourceCode numberSource powershell number-lines code-with-copy"><code class="sourceCode powershell"><span id="cb6-1"><a href></a><span class="op">.</span>\target\release\curalit<span class="op">.</span><span class="fu">exe</span> <span class="op">--</span>version    <span class="co"># Windows (PowerShell)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href></a><span class="ex">./target/release/curalit</span> <span class="at">--version</span>        <span class="co"># Mac / Linux</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode numberSource powershell number-lines code-with-copy"><code class="sourceCode powershell"><span id="cb8-1"><a href></a><span class="op">.</span>\target\release\curalit<span class="op">.</span><span class="fu">exe</span> <span class="op">--</span>version    <span class="co"># Windows (PowerShell)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>You should see the CuraLit version number.</p>
 </section>
 <section id="step-3-get-pubmed-data" class="slide level2">
@@ -3970,12 +3997,12 @@ CuraLit Project
 <section id="quick-test-with-sample-data" class="slide level2">
 <h2>Quick Test with Sample Data</h2>
 <p>The project includes <code>sample_data/synthetic_pubmed_sample.xml</code>: 30 <strong>invented</strong> articles (fake PMIDs 9000001+). They are for practice only.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href></a><span class="ex">./target/release/curalit</span> search <span class="at">-k</span> <span class="st">&quot;prosthetic&quot;</span> <span class="at">-k</span> <span class="st">&quot;joint&quot;</span> <span class="at">-d</span> ./sample_data <span class="at">-o</span> demo</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href></a><span class="ex">./target/release/curalit</span> search <span class="at">-k</span> <span class="st">&quot;prosthetic&quot;</span> <span class="at">-k</span> <span class="st">&quot;joint&quot;</span> <span class="at">-d</span> ./sample_data <span class="at">-o</span> demo</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>You should see <strong>12 matching articles</strong> in <code>0_out/demo/</code>.</p>
 </section>
 <section id="quick-test-windows" class="slide level2">
 <h2>Quick Test: Windows</h2>
-<div class="sourceCode" id="cb8"><pre class="sourceCode numberSource powershell number-lines code-with-copy"><code class="sourceCode powershell"><span id="cb8-1"><a href></a><span class="op">.</span>\target\release\curalit<span class="op">.</span><span class="fu">exe</span> search <span class="op">-</span>k prosthetic <span class="op">-</span>k joint <span class="op">-</span>d <span class="op">.</span>\sample_data <span class="op">-</span>o demo</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode numberSource powershell number-lines code-with-copy"><code class="sourceCode powershell"><span id="cb10-1"><a href></a><span class="op">.</span>\target\release\curalit<span class="op">.</span><span class="fu">exe</span> search <span class="op">-</span>k prosthetic <span class="op">-</span>k joint <span class="op">-</span>d <span class="op">.</span>\sample_data <span class="op">-</span>o demo</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Try other keywords too, such as <code>diabetes</code> or <code>cancer</code>.</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -3993,8 +4020,8 @@ CuraLit Project
 </section>
 <section id="step-4-start-qdrant-for-rag" class="slide level2">
 <h2>Step 4: Start Qdrant (for RAG)</h2>
-<div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href></a><span class="ex">docker</span> run <span class="at">-p</span> 6333:6333 <span class="at">-p</span> 6334:6334 <span class="dt">\</span></span>
-<span id="cb9-2"><a href></a>  <span class="at">-v</span> <span class="va">$(</span><span class="bu">pwd</span><span class="va">)</span>/qdrant_storage:/qdrant/storage qdrant/qdrant</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href></a><span class="ex">docker</span> run <span class="at">-p</span> 6333:6333 <span class="at">-p</span> 6334:6334 <span class="dt">\</span></span>
+<span id="cb11-2"><a href></a>  <span class="at">-v</span> <span class="va">$(</span><span class="bu">pwd</span><span class="va">)</span>/qdrant_storage:/qdrant/storage qdrant/qdrant</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Leave this window open while using CuraLit, and make sure Ollama is running.</p>
 </section></section>
 <section>
@@ -4004,12 +4031,42 @@ CuraLit Project
 </section>
 <section id="start-it" class="slide level2">
 <h2>Start It</h2>
-<div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href></a><span class="ex">uv</span> run webui/app.py</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href></a><span class="ex">uv</span> run webui/app.py</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Then open <strong><a href="http://127.0.0.1:5050" class="uri">http://127.0.0.1:5050</a></strong> in your browser.</p>
 <ul>
 <li>Every CuraLit command is a simple form</li>
 <li>Results, logs, and report links appear on the page</li>
-<li>Everything stays on your computer</li>
+<li>Long-running jobs show progress and errors</li>
+</ul>
+</section>
+<section id="zip-to-one-workflow" class="slide level2">
+<h2>Zip-to: One Workflow</h2>
+<ol type="1">
+<li>Open <strong>Zip-to</strong> and enter keywords and one question per line</li>
+<li>Select the PubMed data folder and installed Ollama models</li>
+<li>Run search, statistics, charts, verification database, model, and RAG</li>
+<li>Review the answers and ask more questions</li>
+</ol>
+<p>Ollama and Qdrant must be running. Generated answers and citations still need review.</p>
+</section>
+<section id="share-a-zip-to-run" class="slide level2">
+<h2>Share a Zip-to Run</h2>
+<ul>
+<li>Select <strong>Create a distributable Zip-to package</strong></li>
+<li>The ZIP contains the article CSV, verification database, Modelfile, and embedding setting</li>
+<li>Upload it on another server to rebuild the charts, model, and RAG index</li>
+<li>Model weights and the index are not included; install the models and run Qdrant first</li>
+<li>Share packages only with intended recipients</li>
+</ul>
+</section>
+<section id="visualizations-and-commands" class="slide level2">
+<h2>Visualizations and Commands</h2>
+<ul>
+<li>Open <strong>Visualizations</strong> to view or regenerate charts</li>
+<li>Select <strong>Show completed CLI commands</strong> on Manual steps or Zip-to</li>
+<li>Copy the commands used by the job or the Zip-to native-server equivalents</li>
+<li>Edit paths and run names; install the release binary, Python tools, Ollama, and Qdrant</li>
+<li>Failed jobs show only attempted steps</li>
 </ul>
 </section>
 <section id="if-the-browser-page-has-problems" class="slide level2">
@@ -4068,24 +4125,24 @@ CuraLit Project
 </section>
 <section id="the-whole-workflow" class="slide level2">
 <h2>The Whole Workflow</h2>
-<div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href></a><span class="co"># 1. Search (creates 0_out/myResults/)</span></span>
-<span id="cb11-2"><a href></a><span class="ex">curalit</span> search <span class="at">-k</span> <span class="st">&quot;prosthetic&quot;</span> <span class="at">-k</span> <span class="st">&quot;joint&quot;</span> <span class="at">-k</span> <span class="st">&quot;analysis&quot;</span> <span class="at">-d</span> ./data <span class="at">-o</span> myResults</span>
-<span id="cb11-3"><a href></a></span>
-<span id="cb11-4"><a href></a><span class="co"># 2. Explore charts</span></span>
-<span id="cb11-5"><a href></a><span class="ex">uv</span> run 0_out/myResults/visualize.py</span>
-<span id="cb11-6"><a href></a></span>
-<span id="cb11-7"><a href></a><span class="co"># 3. Build fact-check database</span></span>
-<span id="cb11-8"><a href></a><span class="ex">curalit</span> db-build <span class="at">-k</span> <span class="st">&quot;prosthetic&quot;</span> <span class="at">-k</span> <span class="st">&quot;joint&quot;</span> <span class="at">-k</span> <span class="st">&quot;analysis&quot;</span> <span class="at">-d</span> ./data <span class="at">-n</span> myResults</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href></a><span class="co"># 1. Search (creates 0_out/myResults/)</span></span>
+<span id="cb13-2"><a href></a><span class="ex">curalit</span> search <span class="at">-k</span> <span class="st">&quot;prosthetic&quot;</span> <span class="at">-k</span> <span class="st">&quot;joint&quot;</span> <span class="at">-k</span> <span class="st">&quot;analysis&quot;</span> <span class="at">-d</span> ./data <span class="at">-o</span> myResults</span>
+<span id="cb13-3"><a href></a></span>
+<span id="cb13-4"><a href></a><span class="co"># 2. Explore charts</span></span>
+<span id="cb13-5"><a href></a><span class="ex">uv</span> run 0_out/myResults/visualize.py</span>
+<span id="cb13-6"><a href></a></span>
+<span id="cb13-7"><a href></a><span class="co"># 3. Build fact-check database</span></span>
+<span id="cb13-8"><a href></a><span class="ex">curalit</span> db-build <span class="at">-k</span> <span class="st">&quot;prosthetic&quot;</span> <span class="at">-k</span> <span class="st">&quot;joint&quot;</span> <span class="at">-k</span> <span class="st">&quot;analysis&quot;</span> <span class="at">-d</span> ./data <span class="at">-n</span> myResults</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </section>
 <section id="the-whole-workflow-continued" class="slide level2">
 <h2>The Whole Workflow (continued)</h2>
-<div class="sourceCode" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href></a><span class="co"># 4. Build RAG index</span></span>
-<span id="cb12-2"><a href></a><span class="ex">curalit</span> rag-build <span class="at">-c</span> 0_out/myResults/results.csv</span>
-<span id="cb12-3"><a href></a></span>
-<span id="cb12-4"><a href></a><span class="co"># 5. Ask a question</span></span>
-<span id="cb12-5"><a href></a><span class="ex">curalit</span> rag-generate <span class="at">-m</span> llama3 <span class="dt">\</span></span>
-<span id="cb12-6"><a href></a>  <span class="at">-q</span> <span class="st">&quot;What research projects could I do on prosthetic joints?&quot;</span> <span class="dt">\</span></span>
-<span id="cb12-7"><a href></a>  <span class="at">--use-db</span> 0_out/myResults/database.db</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href></a><span class="co"># 4. Build RAG index</span></span>
+<span id="cb14-2"><a href></a><span class="ex">curalit</span> rag-build <span class="at">-c</span> 0_out/myResults/results.csv</span>
+<span id="cb14-3"><a href></a></span>
+<span id="cb14-4"><a href></a><span class="co"># 5. Ask a question</span></span>
+<span id="cb14-5"><a href></a><span class="ex">curalit</span> rag-generate <span class="at">-m</span> llama3 <span class="dt">\</span></span>
+<span id="cb14-6"><a href></a>  <span class="at">-q</span> <span class="st">&quot;What research projects could I do on prosthetic joints?&quot;</span> <span class="dt">\</span></span>
+<span id="cb14-7"><a href></a>  <span class="at">--use-db</span> 0_out/myResults/database.db</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -4105,11 +4162,11 @@ CuraLit Project
 <div class="columns">
 <div class="column" style="width:50%;">
 <p><strong>All must match</strong> (default)</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href></a><span class="ex">-k</span> <span class="st">&quot;diabetes&quot;</span> <span class="at">-k</span> <span class="st">&quot;insulin&quot;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href></a><span class="ex">-k</span> <span class="st">&quot;diabetes&quot;</span> <span class="at">-k</span> <span class="st">&quot;insulin&quot;</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Focused, fewer results</p>
 </div><div class="column" style="width:50%;">
 <p><strong>Any can match</strong></p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href></a><span class="ex">-k</span> <span class="st">&quot;diabetes&quot;</span> <span class="at">-k</span> <span class="st">&quot;glucose&quot;</span> <span class="at">-l</span> or</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href></a><span class="ex">-k</span> <span class="st">&quot;diabetes&quot;</span> <span class="at">-k</span> <span class="st">&quot;glucose&quot;</span> <span class="at">-l</span> or</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Broader, more results</p>
 </div></div>
 <div class="callout callout-tip callout-titled callout-style-default">
@@ -4128,9 +4185,9 @@ CuraLit Project
 </section>
 <section id="optional-a-standalone-model" class="slide level2">
 <h2>Optional: A Standalone Model</h2>
-<div class="sourceCode" id="cb15"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href></a><span class="ex">curalit</span> generate <span class="at">-c</span> 0_out/myResults/results.csv <span class="at">-m</span> my-medical-llm <span class="at">-b</span> llama3</span>
-<span id="cb15-2"><a href></a><span class="ex">ollama</span> create my-medical-llm <span class="at">-f</span> 0_out/myResults/Modelfile_my-medical-llm</span>
-<span id="cb15-3"><a href></a><span class="ex">ollama</span> run my-medical-llm</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href></a><span class="ex">curalit</span> generate <span class="at">-c</span> 0_out/myResults/results.csv <span class="at">-m</span> my-medical-llm <span class="at">-b</span> llama3</span>
+<span id="cb17-2"><a href></a><span class="ex">ollama</span> create my-medical-llm <span class="at">-f</span> 0_out/myResults/Modelfile_my-medical-llm</span>
+<span id="cb17-3"><a href></a><span class="ex">ollama</span> run my-medical-llm</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Share with <code>curalit package</code> (models) or <code>curalit rag-package</code> (RAG indexes).</p>
 </section></section>
 <section>
@@ -4275,7 +4332,7 @@ CuraLit Project
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>CuraLit v0.4.4 - Literature-Driven LLM Generator with RAG &amp; Database</p>
+<p>CuraLit v0.5.0 - Literature-Driven Research</p>
 </div>
 </div></div>
 

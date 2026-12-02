@@ -1077,9 +1077,12 @@ fn print_banner() {
     );
     println!(
         "{}",
-        "║                     CuraLit v0.4.4                        ║"
-            .cyan()
-            .bold()
+        format!(
+            "║                     CuraLit v{}                        ║",
+            env!("CARGO_PKG_VERSION")
+        )
+        .cyan()
+        .bold()
     );
     println!(
         "{}",

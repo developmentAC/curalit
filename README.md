@@ -13,11 +13,11 @@ A parsing program written in Rust to curate articles for the creation of researc
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Rust](https://img.shields.io/badge/rust-%23000000.svg?style=flat&logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![Version](https://img.shields.io/badge/version-0.4.4-blue.svg)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](docs/notes/CHANGELOG.md)
 
 CuraLit extracts relevant articles from PubMed XML datasets and turns them into custom, literature-grounded AI assistants (via Ollama), a searchable statistics/visualization report, and a fact-verification database — so you can ask research questions and get answers backed by real, citable articles.
 
-> Looking for full command history and past release notes? See [docs/CHANGELOG.md](docs/CHANGELOG.md). The previous, more detailed README has been archived at [docs/README_legacy_full.md](docs/README_legacy_full.md).
+> For release notes, see [docs/notes/CHANGELOG.md](docs/notes/CHANGELOG.md). The older README is at [docs/notes/README_legacy_full.md](docs/notes/README_legacy_full.md).
 
 ---
 
@@ -26,6 +26,7 @@ CuraLit extracts relevant articles from PubMed XML datasets and turns them into 
 - [CuraLit: Local Literature Curation With AI Support](#curalit-local-literature-curation-with-ai-support)
   - [Table of Contents](#table-of-contents)
   - [Overview](#overview)
+  - [What's New](#whats-new)
   - [Quick Start with Docker](#quick-start-with-docker)
   - [Server Deployment (for Classrooms & Teams)](#server-deployment-for-classrooms--teams)
   - [Requirements](#requirements)
@@ -38,7 +39,7 @@ CuraLit extracts relevant articles from PubMed XML datasets and turns them into 
     - [Step 3 — Build a verification database (recommended)](#step-3--build-a-verification-database-recommended)
     - [Step 4 — Build the RAG index](#step-4--build-the-rag-index)
     - [Step 5 — Ask a question](#step-5--ask-a-question)
-    - [(Optional) Step 6 — Fine-tune a dedicated model instead](#optional-step-6--fine-tune-a-dedicated-model-instead)
+    - [(Optional) Step 6 — Create a dedicated model](#optional-step-6--create-a-dedicated-model)
   - [Command Reference](#command-reference)
   - [Understanding Your Output](#understanding-your-output)
   - [Testing](#testing)
@@ -56,9 +57,9 @@ CuraLit helps researchers:
 
 - **Search** large PubMed datasets by keyword (streaming XML parser — scales to millions of articles)
 - **Analyze** the matching corpus with statistics and interactive visualizations
-- **Verify** facts with a local SQLite database (prevents AI hallucination of PMIDs/authors/DOIs)
+- **Verify** citations against a local SQLite database
 - **Retrieve** grounded answers with RAG (Retrieval-Augmented Generation) — no fine-tuning required
-- **Generate** a custom Ollama model fine-tuned on your curated literature (optional, alternative path)
+- **Generate** an Ollama Modelfile and training data for a custom model
 
 All of this is available either from the command line, or from a **local browser interface** that exposes every command as a simple form.
 
@@ -67,6 +68,17 @@ All of this is available either from the command line, or from a **local browser
 
 ![MeSH_logo](graphics/mesh_01.png)
 *Figure: frequency analysis of MeSH terms found in matching articles.*
+
+## What's New
+
+- **Zip-to** runs the workflow from keywords and questions in one step.
+- **Visualizations** displays charts from completed runs.
+- **Packages** let you share a Zip-to corpus and rebuild it elsewhere.
+- **Command history** shows copyable commands for completed runs, including native-server commands.
+- **Progress pages** show the current step and any errors.
+- **Server setup** supports shared Linux deployments with Docker.
+
+AI answers can still contain mistakes. Check citations and claims before using them.
 
 ## Quick Start with Docker
 
@@ -111,6 +123,7 @@ Notes:
 
 - Place real PubMed `.xml` files in `data/` (see [Download PubMed data](#download-pubmed-data)). Results appear in `0_out/` on your computer.
 - Compose uses the web UI from this checkout, so updates to `webui/` take effect when the CuraLit container is restarted. Search and other long-running tasks show a progress page until their results are ready.
+- The default published image is still `0.4.4`, including its CLI. To use the `0.5.0` CLI from this checkout, build the image locally with `docker compose up -d --build`. Run `docker compose exec ollama ollama pull llama3` and `docker compose exec ollama ollama pull nomic-embed-text` if the models are not installed. `./start_curalit.sh` pulls the default image again, so rebuild after using it if you need the current CLI.
 - The published image is built for amd64 (Intel/AMD). It runs on Intel Macs, Windows and Linux; Apple Silicon Macs run it through emulation, which is slower.
 - Ollama inside Docker on macOS runs on the CPU only, so answers take longer than with a native Ollama install.
 - The browser interface has no login and is bound to `localhost` only. See [docs/docker-usage.md](docs/docker-usage.md) for remote servers, running without this repository, and troubleshooting.
@@ -313,19 +326,23 @@ uv run webui/app.py
 
 The web UI shells out to your compiled `curalit` binary, so anything you can do on the command line, you can do from the browser. Results, logs, and links to each run's Markdown report are shown directly on the page.
 
-On **Manual steps** and **Zip-to**, select **Show completed CLI commands** to view and copy the commands attempted by jobs opened in that browser. Failed jobs show only the steps attempted. Python and Ollama equivalents are labeled for operations performed through the web app. The commands contain the original keywords and questions, so review them before sharing. They use paths from the execution environment (including container paths under Docker); edit paths and run, model and collection names before using them in a pipeline. Job IDs for the last 50 opened jobs are stored in the browser profile, not in an account.
-
-Zip-to command history also offers **Native-server commands**, using `./target/release/curalit` and project-relative paths. Run them from the project root after `cargo build --release` and `uv sync`, with the Ollama CLI, Ollama server, and Qdrant installed and running. For non-default service addresses, set `OLLAMA_URL` and `OLLAMA_HOST` to the same Ollama URL and `QDRANT_URL` to Qdrant's gRPC URL. External data paths and the placeholder for uploaded packages must be adjusted for the new server; choose fresh run, model and collection names consistently. Use the same PubMed data, software and model versions for comparable results. Generated answers can still vary. Older jobs may have steps whose commands were not recorded and cannot be translated.
-
 ### Zip-to and visualizations
 
-Select **Zip-to**, enter keywords and one research question per line, and start the workflow. It searches the PubMed XML files, generates statistics and charts, builds a verification database and RAG index, creates a dedicated Ollama model, and answers each question. The progress page shows the current and completed steps; a failure stops the workflow and displays the command output. The base and embedding models must already be installed in Ollama, and Qdrant must be running.
+Select **Zip-to**, enter keywords and one question per line, and start the workflow. CuraLit searches the XML files, creates statistics and charts, builds a verification database and RAG index, creates an Ollama model, and answers the questions. The progress page shows each step and reports errors. Install the selected base and embedding models in Ollama and start Qdrant first.
 
-Each Zip-to run uses a unique output directory, Ollama model and Qdrant collection, so separate runs do not mix their articles. Use the result page's **Ask another question** link to reuse those settings. These models and collections persist and consume storage until an administrator removes them. CuraLit's generated Modelfile configures the base model and system prompt; it does **not** fine-tune the model on the articles. RAG supplies the article context for answers.
+Each run gets its own output directory, model, and collection. Use **Ask another question** to reuse them. Models and collections take storage until removed. The generated Modelfile configures the base model; it does **not** fine-tune it. RAG supplies the article context.
 
-To share a run, select **Create a distributable Zip-to package**. The ZIP contains the article CSV, verification database, generated Modelfile and embedding-model setting, not the Ollama weights or Qdrant index. Packages up to 50 MiB can be downloaded from the result page; larger packages stay in `0_out/<run>/zipto-package.zip` for transfer with `scp` or the displayed `wget` command. To use one, upload it in the Zip-to tab and enter new questions. CuraLit creates a new run and model, regenerates statistics and charts, and rebuilds the index; the recipient needs the original base and embedding models installed in Ollama and a running Qdrant. Uploads are limited to 1 GiB compressed and 4 GiB uncompressed; larger exports are saved but cannot be imported without changing those limits. This format is separate from the CLI's model-only and RAG packages. Packages may contain the underlying articles and should be shared only with intended recipients.
+Choose **Create a distributable Zip-to package** to share a run. The ZIP contains the CSV, verification database, Modelfile, and embedding setting, but not model weights or the Qdrant index. Upload it on another server to rebuild the model, statistics, charts, and index; the same base and embedding models and Qdrant are required. Share packages only with intended recipients.
 
-Select **Visualizations** to view the generated interactive HTML charts. Existing search runs can also generate or regenerate charts from this tab. The charts use Python packages installed by the project and may need network access for external JavaScript resources.
+Packages up to 50 MiB can be downloaded in the browser. Larger exports stay in `0_out/<run>/zipto-package.zip` for transfer with `scp` or the displayed `wget` command. Imports are limited to 1 GiB compressed and 4 GiB uncompressed. This package format is separate from the CLI's model and RAG packages.
+
+Select **Visualizations** to view or regenerate interactive charts. Some charts may need network access for JavaScript resources.
+
+### Copy workflow commands
+
+On **Manual steps** or **Zip-to**, select **Show completed CLI commands** to view and copy attempted steps. Failed jobs show only steps attempted. The last 50 opened jobs are stored in the browser profile. Commands include your keywords and questions, so review them before sharing.
+
+Zip-to also offers **Native-server commands** using `./target/release/curalit`. Run them from the project root after `cargo build --release` and `uv sync`, with the Ollama CLI, Ollama server, and Qdrant running. Set `OLLAMA_URL` and `OLLAMA_HOST` to the same Ollama URL and `QDRANT_URL` to the Qdrant gRPC URL when using non-default addresses. Edit paths, package placeholders, and run, model, and collection names as needed. Older jobs may lack some commands. Matching data and model versions help reproduce results, but AI answers can vary.
 
 ![](graphics/1_search.png)
 A screenshot of the search screen. Statistics can be created from the results.
@@ -395,15 +412,17 @@ curalit rag-generate -m llama3 \
 
 The answer, along with any verified citations, is printed to the terminal **and** appended to `0_out/curalit_articles_report.md` (named after the RAG collection) so you keep a written record of every question you ask.
 
-### (Optional) Step 6 — Fine-tune a dedicated model instead
+### (Optional) Step 6 — Create a dedicated model
 
-If you'd rather fine-tune a standalone Ollama model instead of (or in addition to) RAG:
+Create a model configured with a system prompt:
 
 ```bash
 curalit generate -c 0_out/myResults/results.csv -m my-medical-llm -b llama3
 ollama create my-medical-llm -f 0_out/myResults/Modelfile_my-medical-llm
 ollama run my-medical-llm
 ```
+
+This does not fine-tune the base model. Use RAG to supply article context.
 
 ---
 

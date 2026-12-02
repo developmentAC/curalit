@@ -13,7 +13,7 @@ format:
     width: 1280
     height: 720
     margin: 0.05
-    footer: "CuraLit v0.4.4 - Literature-Driven LLM Generator with RAG & Database"
+    footer: "CuraLit v0.5.0 - Literature-Driven Research"
     scrollable: false
     embed-resources: true
 ---
@@ -72,9 +72,9 @@ No programming experience needed. Every step is copy-and-paste.
 CuraLit finds PubMed articles that match your **keywords**, then lets you **ask questions** and **brainstorm project ideas** with an AI that answers from those real articles.
 :::
 
-- Runs **locally** (via Ollama): your questions stay private
+- Runs on your computer or a shared server with Ollama
 - Answers are grounded in real, citable papers
-- A **fact-check database** catches invented PMIDs, authors, and DOIs
+- A **verification database** helps check PMIDs, authors, and DOIs
 - Use it from the **browser** or the command line
 
 ## The Problem It Solves
@@ -120,7 +120,7 @@ graph LR
 3. **Generate**: the model (e.g. `llama3`) answers using **only that text**
 4. **Verify**: citations are checked against a SQLite database
 
-## Two Ways to Build a Model
+## Models and RAG
 
 :::: {.columns}
 ::: {.column width="50%"}
@@ -132,11 +132,11 @@ graph LR
 :::
 
 ::: {.column width="50%"}
-### Fine-tuned model (optional)
+### Dedicated model (optional)
 
-- A standalone Ollama model
-- Easy to share with colleagues
-- Created with `curalit generate`
+- `curalit generate` creates a Modelfile and training data
+- `ollama create` configures a model from the base model
+- This does **not** fine-tune the model; RAG supplies article context
 :::
 ::::
 
@@ -163,14 +163,39 @@ The answer lists article titles, PMIDs, and comments that you can look up and ve
 
 | Tool | What it does | Needed for |
 |---|---|---|
-| [Rust](https://rustup.rs) | Builds the CuraLit program | Everything |
+| [Docker](https://docs.docker.com/get-docker/) | Runs the packaged services | Docker setup |
+| [Rust](https://rustup.rs) | Builds the CuraLit program | Native setup |
 | [Ollama](https://ollama.ai/download) | Runs AI models on your computer | Models and RAG |
 | [Qdrant](https://qdrant.tech/) (via Docker) | Stores article embeddings | RAG only |
 | [uv](https://astral.sh/uv/) | Manages the Python parts | Charts and browser UI |
 
 ::: {.callout-tip}
-Recommended: 8 GB+ RAM and free disk space for PubMed files.
+Docker setup includes CuraLit, Ollama, and Qdrant. Native setup installs them separately.
 :::
+
+## Quick Start with Docker
+
+```bash
+git clone https://github.com/developmentAC/curalit.git
+cd curalit
+./start_curalit.sh
+```
+
+- Open <http://localhost:5050>
+- Put PubMed XML files in `data/`; results go to `0_out/`
+- The default published image contains the 0.4.4 CLI; the checkout supplies the web UI
+- For the current CLI, build from the checkout with `docker compose up -d --build`
+
+## Shared Linux Server
+
+```bash
+./start_curalit_server.sh --public --port 5050
+```
+
+- Download PubMed XML files from the NCBI PubMed archive
+- Results and models persist across restarts
+- The web app has no login: restrict network access or add authentication
+- Each Zip-to run creates a separate model and index; remove them when no longer needed
 
 ## Step 1a: Install Rust and uv (Mac / Linux)
 
@@ -283,7 +308,32 @@ Then open **<http://127.0.0.1:5050>** in your browser.
 
 - Every CuraLit command is a simple form
 - Results, logs, and report links appear on the page
-- Everything stays on your computer
+- Long-running jobs show progress and errors
+
+## Zip-to: One Workflow
+
+1. Open **Zip-to** and enter keywords and one question per line
+2. Select the PubMed data folder and installed Ollama models
+3. Run search, statistics, charts, verification database, model, and RAG
+4. Review the answers and ask more questions
+
+Ollama and Qdrant must be running. Generated answers and citations still need review.
+
+## Share a Zip-to Run
+
+- Select **Create a distributable Zip-to package**
+- The ZIP contains the article CSV, verification database, Modelfile, and embedding setting
+- Upload it on another server to rebuild the charts, model, and RAG index
+- Model weights and the index are not included; install the models and run Qdrant first
+- Share packages only with intended recipients
+
+## Visualizations and Commands
+
+- Open **Visualizations** to view or regenerate charts
+- Select **Show completed CLI commands** on Manual steps or Zip-to
+- Copy the commands used by the job or the Zip-to native-server equivalents
+- Edit paths and run names; install the release binary, Python tools, Ollama, and Qdrant
+- Failed jobs show only attempted steps
 
 ## If the Browser Page Has Problems
 

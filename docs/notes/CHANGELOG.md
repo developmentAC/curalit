@@ -5,6 +5,17 @@ All notable changes to CuraLit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - Unreleased
+
+### Added
+- Zip-to runs search, statistics, charts, database, model, RAG, and questions together.
+- Share or import Zip-to packages and view charts in the browser.
+- Copy completed workflow commands, including native-server equivalents.
+- Start shared Linux deployments with the server script.
+
+### Fixed
+- Long-running browser jobs show progress and retain their results across web workers.
+
 ## [0.4.0] - 2026-06-22
 
 ### Added
