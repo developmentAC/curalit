@@ -14,7 +14,7 @@
   <main>
     <section class="card">
       <div class="progress" id="progress"><div class="progress-bar indeterminate" id="bar"></div></div>
-      <p id="status">Starting…</p>
+      <p id="status" role="status" aria-live="polite">Starting {{ title }}…</p>
       <p class="hint">Leave this page open; results appear automatically when the task completes.</p>
     </section>
     <p><a href="/">&larr; Back to CuraLit</a></p>
@@ -31,6 +31,7 @@
     async function poll() {
       try {
         const r = await fetch('/api/job/{{ job_id }}');
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const j = await r.json();
         if (j.done) { location.reload(); return; }
         if (j.percent === null) {

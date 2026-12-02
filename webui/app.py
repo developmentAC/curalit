@@ -17,6 +17,7 @@ import json
 import os
 import statistics
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -90,7 +91,6 @@ def run_command(args: list[str]) -> dict:
         }
 
 
-JOBS: dict[str, dict] = {}
 JOBS_LOCK = threading.Lock()
 DURATIONS_FILE = OUT_DIR / ".webui_durations.json"
 JOBS_DIR = OUT_DIR / ".webui_jobs"
@@ -120,22 +120,24 @@ def _get_job_file(job_id: str) -> Path:
 
 
 def _save_job(job_id: str, job: dict) -> None:
-    """Save job state to file."""
+    """Atomically publish job state for all web workers."""
+    JOBS_DIR.mkdir(parents=True, exist_ok=True)
+    temp_path = None
     try:
-        JOBS_DIR.mkdir(parents=True, exist_ok=True)
-        _get_job_file(job_id).write_text(json.dumps(job, default=str))
-    except OSError:
-        pass
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=JOBS_DIR, delete=False) as temp:
+            temp_path = Path(temp.name)
+            json.dump(job, temp, default=str)
+        os.replace(temp_path, _get_job_file(job_id))
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
 
 def _load_job(job_id: str) -> dict | None:
     """Load job state from file."""
-    job_file = _get_job_file(job_id)
-    if not job_file.exists():
-        return None
     try:
-        return json.loads(job_file.read_text())
-    except (OSError, ValueError):
+        return json.loads(_get_job_file(job_id).read_text(encoding="utf-8"))
+    except FileNotFoundError:
         return None
 
 

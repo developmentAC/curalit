@@ -12,6 +12,7 @@ services:
     volumes:
       - ./data:/app/data          # put PubMed XML files here
       - ./0_out:/app/0_out        # results and reports
+      - ./webui:/app/webui:ro     # use the web UI from this checkout
     depends_on:
       - qdrant
       - ollama

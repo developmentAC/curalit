@@ -110,6 +110,7 @@ exit
 Notes:
 
 - Place real PubMed `.xml` files in `data/` (see [Download PubMed data](#download-pubmed-data)). Results appear in `0_out/` on your computer.
+- Compose uses the web UI from this checkout, so updates to `webui/` take effect when the CuraLit container is restarted. Search and other long-running tasks show a progress page until their results are ready.
 - The published image is built for amd64 (Intel/AMD). It runs on Intel Macs, Windows and Linux; Apple Silicon Macs run it through emulation, which is slower.
 - Ollama inside Docker on macOS runs on the CPU only, so answers take longer than with a native Ollama install.
 - The browser interface has no login and is bound to `localhost` only. See [docs/docker-usage.md](docs/docker-usage.md) for remote servers, running without this repository, and troubleshooting.
