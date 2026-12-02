@@ -313,6 +313,18 @@ uv run webui/app.py
 
 The web UI shells out to your compiled `curalit` binary, so anything you can do on the command line, you can do from the browser. Results, logs, and links to each run's Markdown report are shown directly on the page.
 
+On **Manual steps** and **Zip-to**, select **Show completed CLI commands** to view and copy the commands attempted by jobs opened in that browser. Failed jobs show only the steps attempted. Python and Ollama equivalents are labeled for operations performed through the web app. The commands contain the original keywords and questions, so review them before sharing. They use paths from the execution environment (including container paths under Docker); edit paths and run, model and collection names before using them in a pipeline. Job IDs for the last 50 opened jobs are stored in the browser profile, not in an account.
+
+### Zip-to and visualizations
+
+Select **Zip-to**, enter keywords and one research question per line, and start the workflow. It searches the PubMed XML files, generates statistics and charts, builds a verification database and RAG index, creates a dedicated Ollama model, and answers each question. The progress page shows the current and completed steps; a failure stops the workflow and displays the command output. The base and embedding models must already be installed in Ollama, and Qdrant must be running.
+
+Each Zip-to run uses a unique output directory, Ollama model and Qdrant collection, so separate runs do not mix their articles. Use the result page's **Ask another question** link to reuse those settings. These models and collections persist and consume storage until an administrator removes them. CuraLit's generated Modelfile configures the base model and system prompt; it does **not** fine-tune the model on the articles. RAG supplies the article context for answers.
+
+To share a run, select **Create a distributable Zip-to package**. The ZIP contains the article CSV, verification database, generated Modelfile and embedding-model setting, not the Ollama weights or Qdrant index. Packages up to 50 MiB can be downloaded from the result page; larger packages stay in `0_out/<run>/zipto-package.zip` for transfer with `scp` or the displayed `wget` command. To use one, upload it in the Zip-to tab and enter new questions. CuraLit creates a new run and model, regenerates statistics and charts, and rebuilds the index; the recipient needs the original base and embedding models installed in Ollama and a running Qdrant. Uploads are limited to 1 GiB compressed and 4 GiB uncompressed; larger exports are saved but cannot be imported without changing those limits. This format is separate from the CLI's model-only and RAG packages. Packages may contain the underlying articles and should be shared only with intended recipients.
+
+Select **Visualizations** to view the generated interactive HTML charts. Existing search runs can also generate or regenerate charts from this tab. The charts use Python packages installed by the project and may need network access for external JavaScript resources.
+
 ![](graphics/1_search.png)
 A screenshot of the search screen. Statistics can be created from the results.
 

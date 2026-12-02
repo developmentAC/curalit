@@ -5,7 +5,7 @@
   <title>CuraLit — {{ title }} running</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body data-job-id="{{ job_id }}" data-job-title="{{ title }}" data-job-scope="{{ 'zipto' if title.startswith('Zip-to') else 'manual' }}">
   <header>
     <h1>🔬 CuraLit</h1>
     <p>{{ title }} in progress</p>
@@ -15,11 +15,14 @@
     <section class="card">
       <div class="progress" id="progress"><div class="progress-bar indeterminate" id="bar"></div></div>
       <p id="status" role="status" aria-live="polite">Starting {{ title }}…</p>
+      <p id="stage"></p>
+      <ul id="completed-stages"></ul>
       <p class="hint">Leave this page open; results appear automatically when the task completes.</p>
     </section>
     <p><a href="/">&larr; Back to CuraLit</a></p>
   </main>
 
+  <script src="/static/commands.js"></script>
   <script>
     const fmt = s => {
       s = Math.round(s);
@@ -28,12 +31,20 @@
     };
     const bar = document.getElementById('bar');
     const status = document.getElementById('status');
+    const stage = document.getElementById('stage');
+    const completedStages = document.getElementById('completed-stages');
     async function poll() {
       try {
         const r = await fetch('/api/job/{{ job_id }}');
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const j = await r.json();
         if (j.done) { location.reload(); return; }
+        stage.textContent = j.stage ? `Current step: ${j.stage}` : '';
+        completedStages.replaceChildren(...(j.completed_stages || []).map(name => {
+          const item = document.createElement('li');
+          item.textContent = `Completed: ${name}`;
+          return item;
+        }));
         if (j.percent === null) {
           status.textContent = `Running… elapsed ${fmt(j.elapsed)} (no previous runs to estimate completion time)`;
         } else {

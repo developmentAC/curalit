@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CuraLit — Zip-to</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>🔬 CuraLit</h1>
+    <p>Automated literature workflow</p>
+    <nav class="tabs" aria-label="Main navigation">
+      <a href="/">Manual steps</a>
+      <a href="/zip-to" aria-current="page">Zip-to</a>
+      <a href="/visualizations">Visualizations</a>
+    </nav>
+  </header>
+  <main>
+    {% set form = form_data if form_data is defined else request.form %}
+    <p><a class="button-link" href="{{ url_for('commands_page', scope='zipto') }}">Show completed CLI commands</a></p>
+    <section class="card">
+      <h2>Zip-to: from keywords to answers</h2>
+      <p>Search, statistics, visualizations, verification database, a dedicated Ollama model and RAG index are built automatically. Each question is then answered using that model and database.</p>
+      <p class="hint">Enter one question per line. Each run creates a separate model and index; these use storage until removed. The generated model uses the base model and a system prompt; it is not fine-tuned on the articles.</p>
+      {% if error %}<p class="fail" role="alert">{{ error }}</p>{% endif %}
+      <form method="post">
+        <label for="zip-keywords">Keywords (comma or newline separated)</label>
+        <textarea id="zip-keywords" name="keywords" rows="3" required>{{ form.get('keywords', '') }}</textarea>
+        <label for="zip-questions">Research questions (one per line)</label>
+        <textarea id="zip-questions" name="questions" rows="4" required>{{ form.get('keywords') and form.get('questions', '') or '' }}</textarea>
+        <div class="row">
+          <div>
+            <label for="zip-data">PubMed XML data directory</label>
+            <input id="zip-data" name="data_dir" type="text" value="{{ form.get('data_dir', './data') }}" required>
+          </div>
+          <div>
+            <label for="zip-logic">Keyword matching</label>
+            <select id="zip-logic" name="logic">
+              <option value="and" {% if form.get('logic') != 'or' %}selected{% endif %}>AND (all keywords)</option>
+              <option value="or" {% if form.get('logic') == 'or' %}selected{% endif %}>OR (any keyword)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="zip-base">Installed Ollama base model</label>
+            <input id="zip-base" name="base_model" type="text" value="{{ form.get('base_model', 'llama3') }}" required>
+          </div>
+          <div>
+            <label for="zip-embedding">Installed embedding model</label>
+            <input id="zip-embedding" name="embedding_model" type="text" value="{{ form.get('embedding_model', 'nomic-embed-text') }}" required>
+          </div>
+        </div>
+        <label><input type="checkbox" name="make_package" value="1" {% if form.get('make_package') %}checked{% endif %}> Create a distributable Zip-to package</label>
+        <button type="submit">Run Zip-to</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Use a distributable Zip-to package</h2>
+      <p>Upload a Zip-to ZIP to recreate its model, statistics, visualizations and RAG index, then answer new questions. Its base and embedding models must be installed in Ollama, and Qdrant must be running.</p>
+      <p class="hint">Only Zip-to packages are supported. Upload limit: 1 GiB; uncompressed limit: 4 GiB.</p>
+      {% if import_error %}<p class="fail" role="alert">{{ import_error }}</p>{% endif %}
+      <form method="post" action="{{ url_for('zip_to_import') }}" enctype="multipart/form-data">
+        <label for="zip-package">Zip-to package</label>
+        <input id="zip-package" type="file" name="package" accept=".zip,application/zip" required>
+        <label for="import-questions">Research questions (one per line)</label>
+        <textarea id="import-questions" name="questions" rows="4" required>{{ import_error and form.get('questions', '') or '' }}</textarea>
+        <button type="submit">Use package and answer</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CuraLit — {{ filename }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>🔬 CuraLit</h1>
+    <p><a href="{{ url_for('visualizations') }}">Visualizations</a> / {{ run_name }} / {{ filename }}</p>
+  </header>
+  <main>
+    <iframe class="visualization-frame" sandbox="allow-scripts allow-popups"
+            title="{{ filename }}" src="{{ url_for('visualization_file', run_name=run_name, filename=filename) }}"></iframe>
+  </main>
+</body>
+</html>

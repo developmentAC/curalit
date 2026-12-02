@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CuraLit — Visualizations</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>🔬 CuraLit</h1>
+    <p>Explore generated visualizations</p>
+    <nav class="tabs" aria-label="Main navigation">
+      <a href="/">Manual steps</a>
+      <a href="/zip-to">Zip-to</a>
+      <a href="/visualizations" aria-current="page">Visualizations</a>
+    </nav>
+  </header>
+  <main>
+    {% for run in runs %}
+    <section class="card">
+      <h2>{{ run.name }}</h2>
+      {% if run.files %}
+      <ul>
+        {% for file in run.files %}
+        <li><a href="{{ url_for('visualization_view', run_name=run.name, filename=file) }}">{{ file }}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>No charts generated yet.</p>
+      {% endif %}
+      {% if run.has_script %}
+      <form method="post" action="{{ url_for('run_visualizations', run_name=run.name) }}">
+        <button type="submit">{{ 'Regenerate' if run.files else 'Generate' }} visualizations</button>
+      </form>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="card"><p>No visualizations yet. Run a search or Zip-to first.</p></section>
+    {% endfor %}
+  </main>
+</body>
+</html>

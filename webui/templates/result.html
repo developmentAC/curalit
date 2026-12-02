@@ -5,7 +5,7 @@
   <title>CuraLit — {{ title }}</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body data-job-id="{{ job_id }}" data-job-title="{{ title }}" data-job-scope="{{ 'zipto' if title.startswith('Zip-to') else 'manual' }}">
   <header>
     <h1>🔬 CuraLit</h1>
     <p>{{ title }} result</p>
@@ -27,6 +27,37 @@
       <h3>Errors / Log</h3>
       <pre class="stderr">{{ result.stderr }}</pre>
       {% endif %}
+
+      {% if result.run_name %}
+      <p>Run: <code>{{ result.run_name }}</code>.
+        <a href="{{ url_for('visualizations') }}">View visualizations</a></p>
+      {% if result.get('package_size') is not none %}
+      <p>Distributable package: <code>0_out/{{ result.run_name }}/zipto-package.zip</code>
+        ({{ '%.1f'|format(result.package_size / 1048576) }} MiB).</p>
+      {% if result.get('package_import_eligible') == false %}
+      <p class="fail">This package exceeds the Zip-to import limits (1 GiB compressed or 4 GiB uncompressed) and cannot be uploaded without changing those limits.</p>
+      {% endif %}
+      {% if result.package_size <= result.package_browser_limit %}
+      <p><a href="{{ url_for('zip_to_package', job_id=job_id) }}">Download package</a></p>
+      {% else %}
+      <p>This package exceeds 50 MiB and is stored on the server. Copy it using <code>scp</code>,
+        or download it with <code>wget -O {{ result.run_name }}.zip '{{ url_for('zip_to_package', job_id=job_id, _external=True) }}'</code>.</p>
+      {% endif %}
+      {% endif %}
+      {% if result.rag_ready %}
+      <p><a href="{{ url_for('index', model=result.run_name, collection=result.run_name,
+                              database='0_out/' ~ result.run_name ~ '/verification/articles/database.db',
+                              embedding=result.embedding_model) }}#ask-question">Ask another question about this run</a></p>
+      {% endif %}
+      {% endif %}
+      {% for step in result.get('steps', []) %}
+      <details {% if step.title.startswith('Question ') or step.returncode != 0 %}open{% endif %}>
+        <summary>{{ step.title }} — {{ 'completed' if step.returncode == 0 else 'failed' }}</summary>
+        <p><strong>Command:</strong> <code>{{ step.command }}</code></p>
+        {% if step.stdout %}<pre>{{ step.stdout }}</pre>{% endif %}
+        {% if step.stderr %}<pre class="stderr">{{ step.stderr }}</pre>{% endif %}
+      </details>
+      {% endfor %}
     </section>
 
     <section class="card">
@@ -42,7 +73,9 @@
       {% endif %}
     </section>
 
+    <p><a href="{{ url_for('commands_page', scope='zipto' if title.startswith('Zip-to') else 'manual') }}">Show completed CLI commands</a></p>
     <p><a href="/">&larr; Back to CuraLit</a></p>
   </main>
+  <script src="/static/commands.js"></script>
 </body>
 </html>

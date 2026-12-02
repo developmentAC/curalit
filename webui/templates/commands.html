@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CuraLit — Completed commands</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-command-scope="{{ scope }}">
+  <header>
+    <h1>🔬 CuraLit</h1>
+    <p>Completed {{ 'Zip-to' if scope == 'zipto' else 'manual' }} commands</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Commands from this browser</h2>
+      <p>These are the steps attempted by each job, not a preview. Failed jobs may have incomplete sequences. Python and Ollama equivalents are labeled where the web app did not use a CLI.</p>
+      <p>Paths and executable names refer to the environment where CuraLit ran (which may be a Docker container). Edit them and choose new run, model and collection names before replaying: existing names may be reused or produce different output paths.</p>
+      <p class="hint">The last 50 jobs opened in this browser are remembered locally. Anyone using this browser profile can see them. Uploaded package imports require a local archive path.</p>
+      <p id="command-history-status" role="status">Loading commands…</p>
+      <div id="command-history"></div>
+      <noscript>JavaScript is required to show and copy command history.</noscript>
+    </section>
+    <p><a href="{{ url_for('zip_to') if scope == 'zipto' else url_for('index') }}">&larr; Back</a></p>
+  </main>
+  <script src="/static/commands.js"></script>
+</body>
+</html>

@@ -9,9 +9,15 @@
   <header>
     <h1>🔬 CuraLit</h1>
     <p>Literature-Driven LLM Generator — browser interface</p>
+    <nav class="tabs" aria-label="Main navigation">
+      <a href="/" aria-current="page">Manual steps</a>
+      <a href="/zip-to">Zip-to</a>
+      <a href="/visualizations">Visualizations</a>
+    </nav>
   </header>
 
   <main>
+    <p><a class="button-link" href="{{ url_for('commands_page', scope='manual') }}">Show completed CLI commands</a></p>
     <section class="card">
       <h2>1. Search PubMed Articles</h2>
       <form action="/run/search" method="post" enctype="multipart/form-data">
@@ -144,7 +150,7 @@
       </form>
     </section>
 
-    <section class="card">
+    <section class="card" id="ask-question">
       <h2>6. Ask a Question</h2>
       <form action="/run/rag-generate" method="post">
         <label>Question</label>
@@ -152,15 +158,15 @@
         <div class="row">
           <div>
             <label>Ollama model</label>
-            <input type="text" name="model" value="llama3">
+            <input type="text" name="model" value="{{ request.args.get('model', 'llama3') }}">
           </div>
           <div>
             <label>Collection name</label>
-            <input type="text" name="collection_name" value="curalit_articles">
+            <input type="text" name="collection_name" value="{{ request.args.get('collection', 'curalit_articles') }}">
           </div>
           <div>
             <label>Embedding model</label>
-            <input type="text" name="embedding_model" value="nomic-embed-text">
+            <input type="text" name="embedding_model" value="{{ request.args.get('embedding', 'nomic-embed-text') }}">
           </div>
           <div>
             <label>Passages (top-k)</label>
@@ -169,7 +175,7 @@
         </div>
         <label>Verification database (optional)</label>
         <div class="path-field">
-          <input type="text" id="use_db" name="use_db" placeholder="0_out/curalit/database.db">
+          <input type="text" id="use_db" name="use_db" value="{{ request.args.get('database', '') }}" placeholder="0_out/curalit/database.db">
           <button type="button" data-browse="file" data-target="use_db">Browse…</button>
         </div>
         <button type="submit">Ask Question</button>
