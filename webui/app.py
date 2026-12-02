@@ -517,6 +517,58 @@ def commands_page():
     return render_template("commands.html", scope=scope)
 
 
+def native_zipto_command(step: dict) -> str:
+    """Translate a recorded Zip-to step for a native installation."""
+    command = step.get("cli_command", step["command"])
+    if (command.startswith("#") or command in ("Create Zip-to package", "Import Zip-to package")
+            or command.startswith("Ollama API:")):
+        return "# Native command unavailable for this step."
+    try:
+        args = shlex.split(command)
+    except ValueError:
+        return "# Native command unavailable: recorded command could not be parsed."
+    if not args:
+        return "# Native command unavailable: recorded command is empty."
+
+    def project_path(value: str) -> str:
+        path = Path(value)
+        if path.is_absolute() and path.is_relative_to(REPO_ROOT):
+            return str(path.relative_to(REPO_ROOT))
+        return value
+
+    title = step["title"]
+    cli_steps = {"Search and statistics": "search", "Build verification database": "db-build",
+                 "Generate Ollama Modelfile": "generate", "Generate statistics": "stats",
+                 "Build RAG index": "rag-build"}
+    expected = "rag-generate" if re.fullmatch(r"Question \d+", title) else cli_steps.get(title)
+    if expected:
+        if len(args) < 2 or args[1] != expected or len(args) % 2:
+            return "# Native command unavailable: unexpected recorded command."
+        args[0] = "./target/release/curalit"
+        path_options = {"-d", "-o"} if title == "Build verification database" else set()
+        if title == "Search and statistics":
+            path_options = {"-d"}
+        elif title in {"Generate Ollama Modelfile", "Generate statistics", "Build RAG index"}:
+            path_options = {"-c"}
+        elif re.fullmatch(r"Question \d+", title):
+            path_options = {"--use-db"}
+        for index in range(2, len(args), 2):
+            if args[index] in path_options:
+                args[index + 1] = project_path(args[index + 1])
+        return shlex.join(args)
+    if title == "Generate visualizations" and len(args) == 2:
+        return shlex.join(["uv", "run", "python", project_path(args[1])])
+    if (title == "Create Ollama model" and len(args) == 7 and args[0] == "env"
+            and args[2:4] == ["ollama", "create"] and args[5] == "-f"):
+        return shlex.join(["ollama", "create", args[4], "-f", project_path(args[6])])
+    if title in {"Import package", "Create distributable package"} and len(args) == 6 and args[1] == "-c":
+        args[3] = project_path(args[3])
+        if title == "Import package":
+            args[4] = project_path(args[4])
+        return shlex.join(["uv", "run", "python", *args[1:]])
+    return "# Native command unavailable for this step."
+
+
 @app.route("/api/job/<job_id>/commands")
 def job_commands(job_id: str):
     job = _load_job(job_id)
@@ -529,9 +581,14 @@ def job_commands(job_id: str):
     if steps is None:
         steps = [{"title": job["title"], **result}]
     lines = []
+    native_lines = []
     for step in steps:
         title = step["title"].replace("\r", " ").replace("\n", " ")
         lines.append(f"# {title}" + (" (failed)" if step["returncode"] else ""))
+        if "run_name" in result:
+            native_lines.append(f"# {title}" + (" (failed)" if step["returncode"] else ""))
+            native_lines.append(native_zipto_command(step))
+            native_lines.append("")
         if step.get("cli_note"):
             lines.append(f"# {step['cli_note']}")
         command = step.get("cli_command", step["command"])
@@ -545,6 +602,7 @@ def job_commands(job_id: str):
         "done": True,
         "succeeded": result["returncode"] == 0,
         "script": "\n".join(lines).rstrip(),
+        "native_script": "\n".join(native_lines).rstrip() if native_lines else None,
     })
 
 

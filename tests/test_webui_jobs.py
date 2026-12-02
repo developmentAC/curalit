@@ -440,6 +440,68 @@ class ZipToTests(unittest.TestCase):
         self.assertIn("# No command-line equivalent was recorded for this older job.", history["script"])
         self.assertNotIn("\nCreate Zip-to package\n", history["script"])
 
+    def test_native_zipto_commands_translate_paths_and_preserve_arguments(self):
+        worker = self.worker
+        job_id = worker.create_job("Zip-to")
+        question = "What does O'Brien say about $therapy?"
+        run = "/app/0_out/zipto-test"
+
+        def step(title, args):
+            return {"title": title, "returncode": 0, "command": shlex.join(args)}
+
+        steps = [
+            step("Search and statistics", ["/usr/local/bin/curalit", "search", "-k", "a 'quoted' term",
+                                          "-d", "/app/data", "-o", "zipto-test", "-l", "and"]),
+            step("Generate visualizations", ["/app/.venv/bin/python", f"{run}/visualize.py"]),
+            step("Build verification database", ["/usr/local/bin/curalit", "db-build", "-k", "a 'quoted' term",
+                                                  "-d", "/external/pubmed", "-o", f"{run}/verification",
+                                                  "-n", "articles"]),
+            step("Generate Ollama Modelfile", ["/usr/local/bin/curalit", "generate", "-c", f"{run}/results.csv",
+                                               "-m", "zipto-test", "-b", "llama3"]),
+            {"title": "Create Ollama model", "returncode": 0, "command": "Ollama API: create zipto-test",
+             "cli_command": shlex.join(["env", "OLLAMA_HOST=http://ollama:11434", "ollama", "create",
+                                         "zipto-test", "-f", f"{run}/Modelfile_zipto-test"])},
+            step("Build RAG index", ["/usr/local/bin/curalit", "rag-build", "-c", f"{run}/results.csv",
+                                      "-e", "nomic-embed-text", "-n", "zipto-test"]),
+            step("Create distributable package", ["/app/.venv/bin/python", "-c", "export code",
+                                                  run, "zipto-test", "nomic-embed-text"]),
+            step("Question 1", ["/usr/local/bin/curalit", "rag-generate", "-q", question,
+                                "-m", "zipto-test", "-n", "zipto-test", "-e", "nomic-embed-text",
+                                "--use-db", f"{run}/verification/articles/database.db"]),
+        ]
+        job = worker._load_job(job_id)
+        job["result"] = {"returncode": 0, "run_name": "zipto-test", "steps": steps}
+        worker._save_job(job_id, job)
+        with patch.object(worker, "REPO_ROOT", Path("/app")):
+            history = self.client.get(f"/api/job/{job_id}/commands").json
+        commands = [shlex.split(line) for line in history["native_script"].splitlines()
+                    if line and not line.startswith("#")]
+        self.assertEqual(len(commands), 8)
+        self.assertEqual(commands[0], ["./target/release/curalit", "search", "-k", "a 'quoted' term",
+                                       "-d", "data", "-o", "zipto-test", "-l", "and"])
+        self.assertEqual(commands[1], ["uv", "run", "python", "0_out/zipto-test/visualize.py"])
+        self.assertIn("/external/pubmed", commands[2])
+        self.assertIn("0_out/zipto-test/verification", commands[2])
+        self.assertEqual(commands[4], ["ollama", "create", "zipto-test", "-f",
+                                       "0_out/zipto-test/Modelfile_zipto-test"])
+        self.assertEqual(commands[6][-3:], ["0_out/zipto-test", "zipto-test", "nomic-embed-text"])
+        self.assertIn(question, commands[7])
+        self.assertEqual(commands[7][-1], "0_out/zipto-test/verification/articles/database.db")
+        self.assertIn("OLLAMA_HOST=http://ollama:11434", history["script"])
+
+    def test_native_import_and_unrecorded_step(self):
+        worker = self.worker
+        import_step = {"title": "Import package", "command": "Import Zip-to package",
+                       "cli_command": shlex.join(["/app/.venv/bin/python", "-c", "import code",
+                                                   "PATH_TO_PACKAGE.zip", "/app/0_out/run", "run"]),
+                       "returncode": 0}
+        with patch.object(worker, "REPO_ROOT", Path("/app")):
+            command = worker.native_zipto_command(import_step)
+            self.assertEqual(shlex.split(command), ["uv", "run", "python", "-c", "import code",
+                                                    "PATH_TO_PACKAGE.zip", "0_out/run", "run"])
+            self.assertIn("unavailable", worker.native_zipto_command(
+                {"title": "Create Ollama model", "command": "Ollama API: create run", "returncode": 0}))
+
 
 if __name__ == "__main__":
     unittest.main()

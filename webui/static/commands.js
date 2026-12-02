@@ -47,28 +47,36 @@
           message.textContent += ' No commands were recorded.';
           return;
         }
-        const script = document.createElement('textarea');
-        script.className = 'command-script';
-        script.readOnly = true;
-        script.setAttribute('aria-label', `Commands for ${job.title}`);
-        script.value = data.script;
-        const copy = document.createElement('button');
-        copy.type = 'button';
-        copy.textContent = 'Copy commands';
-        const feedback = document.createElement('p');
-        feedback.setAttribute('role', 'status');
-        copy.addEventListener('click', async () => {
-          try {
-            if (!navigator.clipboard) throw new Error('Clipboard unavailable');
-            await navigator.clipboard.writeText(script.value);
-            feedback.textContent = 'Commands copied.';
-          } catch (error) {
-            script.focus();
-            script.select();
-            feedback.textContent = 'Clipboard unavailable. The commands are selected; copy them manually.';
-          }
-        });
-        section.append(script, copy, feedback);
+        function addCommands(label, value, buttonLabel) {
+          const heading = document.createElement('h3');
+          heading.textContent = label;
+          const script = document.createElement('textarea');
+          script.className = 'command-script';
+          script.readOnly = true;
+          script.setAttribute('aria-label', `${label} for ${job.title}`);
+          script.value = value;
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.textContent = buttonLabel;
+          const feedback = document.createElement('p');
+          feedback.setAttribute('role', 'status');
+          copy.addEventListener('click', async () => {
+            try {
+              if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+              await navigator.clipboard.writeText(script.value);
+              feedback.textContent = 'Commands copied.';
+            } catch (error) {
+              script.focus();
+              script.select();
+              feedback.textContent = 'Clipboard unavailable. The commands are selected; copy them manually.';
+            }
+          });
+          section.append(heading, script, copy, feedback);
+        }
+        addCommands('Original execution commands', data.script, 'Copy commands');
+        if (data.native_script) {
+          addCommands('Native-server commands', data.native_script, 'Copy native commands');
+        }
       })
       .catch(error => {
         message.textContent = `Unable to load this job’s commands (${error.message}).`;

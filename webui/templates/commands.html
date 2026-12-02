@@ -15,6 +15,9 @@
       <h2>Commands from this browser</h2>
       <p>These are the steps attempted by each job, not a preview. Failed jobs may have incomplete sequences. Python and Ollama equivalents are labeled where the web app did not use a CLI.</p>
       <p>Paths and executable names refer to the environment where CuraLit ran (which may be a Docker container). Edit them and choose new run, model and collection names before replaying: existing names may be reused or produce different output paths.</p>
+      {% if scope == 'zipto' %}
+      <p>The separate native-server commands use <code>./target/release/curalit</code> and project-relative paths. Run them from the project root after building the release binary and installing Python dependencies with <code>uv sync</code>. Install the Ollama CLI and start Ollama and Qdrant; configure <code>OLLAMA_URL</code>, <code>OLLAMA_HOST</code> and <code>QDRANT_URL</code> if not using local defaults. Review external data paths and package placeholders. Use the same data and model versions; generated answers may vary.</p>
+      {% endif %}
       <p class="hint">The last 50 jobs opened in this browser are remembered locally. Anyone using this browser profile can see them. Uploaded package imports require a local archive path.</p>
       <p id="command-history-status" role="status">Loading commands…</p>
       <div id="command-history"></div>
