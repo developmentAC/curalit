@@ -26,8 +26,14 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, url
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "0_out"
+WEBUI_ROOT = Path(__file__).resolve().parent
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    template_folder=str(WEBUI_ROOT / "templates"),
+    static_folder=str(WEBUI_ROOT / "static"),
+    static_url_path="/static",
+)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB keyword file upload cap
 
 
@@ -87,6 +93,7 @@ def run_command(args: list[str]) -> dict:
 JOBS: dict[str, dict] = {}
 JOBS_LOCK = threading.Lock()
 DURATIONS_FILE = OUT_DIR / ".webui_durations.json"
+JOBS_DIR = OUT_DIR / ".webui_jobs"
 
 
 def load_durations() -> dict[str, list[float]]:
@@ -107,39 +114,63 @@ def record_duration(title: str, seconds: float) -> None:
             pass
 
 
+def _get_job_file(job_id: str) -> Path:
+    """Get the file path for storing job state."""
+    return JOBS_DIR / f"{job_id}.json"
+
+
+def _save_job(job_id: str, job: dict) -> None:
+    """Save job state to file."""
+    try:
+        JOBS_DIR.mkdir(parents=True, exist_ok=True)
+        _get_job_file(job_id).write_text(json.dumps(job, default=str))
+    except OSError:
+        pass
+
+
+def _load_job(job_id: str) -> dict | None:
+    """Load job state from file."""
+    job_file = _get_job_file(job_id)
+    if not job_file.exists():
+        return None
+    try:
+        return json.loads(job_file.read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def _job_worker(job_id: str, args: list[str]) -> None:
     result = run_command(args)
-    with JOBS_LOCK:
-        job = JOBS[job_id]
+    job = _load_job(job_id)
+    if job:
         job["result"] = result
         job["finished"] = time.time()
+        _save_job(job_id, job)
         elapsed = job["finished"] - job["started"]
-    if result["returncode"] == 0:
-        record_duration(job["title"], elapsed)
+        if result["returncode"] == 0:
+            record_duration(job["title"], elapsed)
 
 
 def start_job(title: str, args: list[str]):
     """Run a command in the background and redirect to its progress page."""
     job_id = uuid.uuid4().hex
     history = load_durations().get(title, [])
-    with JOBS_LOCK:
-        JOBS[job_id] = {
-            "title": title,
-            "started": time.time(),
-            "finished": None,
-            "result": None,
-            "estimate": statistics.median(history) if history else None,
-        }
+    job = {
+        "title": title,
+        "started": time.time(),
+        "finished": None,
+        "result": None,
+        "estimate": statistics.median(history) if history else None,
+    }
+    _save_job(job_id, job)
     threading.Thread(target=_job_worker, args=(job_id, args), daemon=True).start()
     return redirect(url_for("job_page", job_id=job_id))
 
 
 def job_status(job_id: str) -> dict:
-    with JOBS_LOCK:
-        job = JOBS.get(job_id)
-        if job is None:
-            abort(404)
-        job = dict(job)
+    job = _load_job(job_id)
+    if job is None:
+        abort(404)
     done = job["result"] is not None
     elapsed = (job["finished"] or time.time()) - job["started"]
     estimate = job["estimate"]
@@ -291,8 +322,8 @@ def run_rag_generate():
 def job_page(job_id):
     status = job_status(job_id)
     if status["done"]:
-        with JOBS_LOCK:
-            result = JOBS[job_id]["result"]
+        job = _load_job(job_id)
+        result = job["result"] if job else None
         return render_template("result.html", title=status["title"], result=result, reports=list_run_reports())
     return render_template("job.html", job_id=job_id, title=status["title"])
 

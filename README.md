@@ -27,6 +27,7 @@ CuraLit extracts relevant articles from PubMed XML datasets and turns them into 
   - [Table of Contents](#table-of-contents)
   - [Overview](#overview)
   - [Quick Start with Docker](#quick-start-with-docker)
+  - [Server Deployment (for Classrooms & Teams)](#server-deployment-for-classrooms--teams)
   - [Requirements](#requirements)
   - [Installation](#installation)
     - [Download PubMed data](#download-pubmed-data)
@@ -113,6 +114,159 @@ Notes:
 - Ollama inside Docker on macOS runs on the CPU only, so answers take longer than with a native Ollama install.
 - The browser interface has no login and is bound to `localhost` only. See [docs/docker-usage.md](docs/docker-usage.md) for remote servers, running without this repository, and troubleshooting.
 - Prefer plain Compose? `docker compose up -d` uses the same [docker-compose.yml](docker-compose.yml); download models with `docker compose exec ollama ollama pull llama3`.
+
+---
+
+## Server Deployment (for Classrooms & Teams)
+
+For shared use across a classroom or research team, run CuraLit on a Linux server accessible from multiple machines.
+
+### Quick Setup for System Admins
+
+```bash
+git clone https://github.com/developmentAC/curalit.git
+cd curalit
+
+# Start with public network access
+./start_curalit_server.sh --public --port 5050
+```
+
+The script will:
+1. Display the network address where students can access the app
+2. Set up persistent data directories
+3. Download and start all services
+4. Display next steps for adding PubMed data
+
+### Configure Persistent Data Directories
+
+For production servers, use dedicated directories outside the repository:
+
+```bash
+# Create directories (as root or with sudo)
+sudo mkdir -p /var/lib/curalit/{data,output}
+sudo chown $USER:$USER /var/lib/curalit/{data,output}
+
+# Start with absolute paths
+CURALIT_DATA_DIR=/var/lib/curalit/data \
+CURALIT_OUT_DIR=/var/lib/curalit/output \
+./start_curalit_server.sh --public --port 5050
+```
+
+This keeps your data separate from the application code and survives repository updates.
+
+### Download PubMed Data
+
+PubMed data is freely available via FTP. System admins should download and prepare it once for all users:
+
+```bash
+# Create a temporary directory for downloads
+mkdir -p /tmp/pubmed_downloads
+cd /tmp/pubmed_downloads
+
+# Option A: Download a specific subset (e.g., baseline year 2024)
+# See available files at: https://ftp.ncbi.nlm.nih.gov/pubmed/baseline/
+wget -r -np -nH --cut-dirs=2 \
+  'ftp://ftp.ncbi.nlm.nih.gov/pubmed/baseline/' \
+  --include='pubmed24n*.xml.gz' \
+  --limit-rate=5m
+
+# Option B: Download updatefiles (more recent articles, smaller files)
+# wget -r -np -nH --cut-dirs=2 \
+#   'ftp://ftp.ncbi.nlm.nih.gov/pubmed/updatefiles/' \
+#   --include='pubmed24n*.xml.gz' \
+#   --limit-rate=5m
+
+# Extract all files
+gunzip pubmed24n*.xml.gz
+
+# Move to CuraLit data directory
+mv pubmed24n*.xml /var/lib/curalit/data/
+
+# Verify
+ls -lh /var/lib/curalit/data/*.xml
+```
+
+**Note:** The full PubMed baseline (2024) contains ~37 million articles across ~1,300 files and is ~160 GB. For classroom use, consider:
+- **Subset approach:** Download a few specific years or topics
+- **Filtering:** Use keyword-based extraction if you have a specific research focus
+- **Incremental:** Start with updatefiles (newer, smaller) instead of the full baseline
+
+### Access from Multiple Machines
+
+Once running with `--public`, students and researchers can access the interface from any machine on the network:
+
+```
+http://<server-hostname>:5050
+http://<server-ip-address>:5050
+```
+
+For example, if your server is `research.example.edu`:
+- **Browser:** http://research.example.edu:5050
+- **Command line access:** `ssh research.example.edu` → `docker compose exec curalit /bin/sh`
+
+### Day-to-Day Server Admin Commands
+
+| Command | What it does |
+|---|---|
+| `./start_curalit_server.sh --public --port 5050` | Start the server (accessible from network) |
+| `./start_curalit_server.sh status` | Show running services and resource usage |
+| `./start_curalit_server.sh logs` | Follow real-time logs |
+| `./start_curalit_server.sh shell` | Open a shell in the CuraLit container |
+| `./start_curalit_server.sh stop` | Stop all services (data is kept) |
+| `docker compose restart` | Restart after major updates |
+
+### Running Multiple Instances
+
+To run multiple CuraLit instances on the same server (e.g., for different classes or projects):
+
+```bash
+# Instance 1: Class A research
+CURALIT_PORT=5050 \
+CURALIT_DATA_DIR=/var/lib/curalit/class-a/data \
+CURALIT_OUT_DIR=/var/lib/curalit/class-a/output \
+./start_curalit_server.sh --public
+
+# Instance 2: Class B research (in a separate terminal or via tmux/screen)
+CURALIT_PORT=5051 \
+CURALIT_DATA_DIR=/var/lib/curalit/class-b/data \
+CURALIT_OUT_DIR=/var/lib/curalit/class-b/output \
+./start_curalit_server.sh --public
+```
+
+Then each class accesses their own instance:
+- Class A: http://server:5050
+- Class B: http://server:5051
+
+### Security Considerations
+
+⚠️ **Important:** The browser interface has no built-in authentication. For shared servers:
+
+1. **Network security:**
+   - Only expose to your institutional network
+   - Use a firewall to restrict access to your subnet
+   - Consider running behind a reverse proxy (nginx) with authentication
+
+2. **Data isolation:**
+   - Use separate `CURALIT_DATA_DIR` and `CURALIT_OUT_DIR` per project/class
+   - Each user's results appear in the shared `0_out/` folder (not private)
+   - Treat any uploaded/shared data as accessible to all users
+
+3. **Example: nginx reverse proxy with authentication**
+   ```nginx
+   server {
+       listen 80;
+       server_name research.example.edu;
+       
+       auth_basic "CuraLit Access";
+       auth_basic_user_file /etc/nginx/.htpasswd;
+       
+       location / {
+           proxy_pass http://localhost:5050;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+       }
+   }
+   ```
 
 ---
 
@@ -311,6 +465,7 @@ See [tests/README.md](tests/README.md) for details on what each test suite cover
 
 ## Further Documentation
 
+- [docs/SERVER_DEPLOYMENT.md](docs/SERVER_DEPLOYMENT.md) — **System admin guide:** deploy CuraLit on a Linux server for classroom/team use, with PubMed data setup
 - [docs/docker_running_steps.md](docs/docker_running_steps.md) — step-by-step Docker guide, including Ollama and model setup
 - [docs/docker-usage.md](docs/docker-usage.md) — running CuraLit with Docker (servers, remote access, troubleshooting)
 - [docs/notes/DATABASE_FEATURE.md](docs/DATABASE_FEATURE.md) — fact-verification database deep dive
