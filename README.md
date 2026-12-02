@@ -313,12 +313,12 @@ See [tests/README.md](tests/README.md) for details on what each test suite cover
 
 - [docs/docker_running_steps.md](docs/docker_running_steps.md) — step-by-step Docker guide, including Ollama and model setup
 - [docs/docker-usage.md](docs/docker-usage.md) — running CuraLit with Docker (servers, remote access, troubleshooting)
-- [docs/DATABASE_FEATURE.md](docs/DATABASE_FEATURE.md) — fact-verification database deep dive
-- [docs/QUICKSTART.md](docs/QUICKSTART.md) — condensed quick-start guide
-- [docs/CHANGELOG.md](docs/CHANGELOG.md) — release history
+- [docs/notes/DATABASE_FEATURE.md](docs/DATABASE_FEATURE.md) — fact-verification database deep dive
+- [docs/notes/QUICKSTART.md](docs/QUICKSTART.md) — condensed quick-start guide
+- [docs/notes/CHANGELOG.md](docs/CHANGELOG.md) — release history
 - [docs/quarto/presentation](docs/quarto/presentation/) — slide deck walkthrough
 - [tests/README.md](tests/README.md) — test suite overview
-- [docs/README_legacy_full.md](docs/README_legacy_full.md) — the previous, more exhaustive README
+- [docs/notes/README_legacy_full.md](docs/README_legacy_full.md) — the previous, more exhaustive README
 
 ## License
 
