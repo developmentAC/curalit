@@ -19,11 +19,8 @@ cd "$(dirname "$0")"
 MODELS="${CURALIT_MODELS:-nomic-embed-text llama3}"
 URL="http://localhost:5050"
 
-if [ -z "${CURALIT_PLATFORM:-}" ] \
-    && [ "${CURALIT_IMAGE:-obonhamcarter/curalit:0.4.4}" = "obonhamcarter/curalit:0.4.4" ] \
-    && [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then
-    export CURALIT_PLATFORM=linux/amd64
-fi
+source ./curalit_platform.sh
+configure_curalit_platform
 
 info() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 ok()   { printf '\033[1;32m ✓ \033[0m %s\n' "$*"; }
@@ -57,6 +54,10 @@ start() {
     local skip_models=$1
     check_docker
     ok "Docker is running"
+    if [ "$(uname -s)" = Linux ] && [ "${CURALIT_PLATFORM:-}" = linux/amd64 ] \
+        && { [ "$(uname -m)" = aarch64 ] || [ "$(uname -m)" = arm64 ]; }; then
+        warn "Running amd64 images on ARM Linux requires Docker to have amd64 emulation configured."
+    fi
 
     # Folders shared with the container
     mkdir -p data 0_out

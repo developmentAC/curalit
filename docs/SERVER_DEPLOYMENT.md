@@ -1,6 +1,11 @@
 # CuraLit Server Deployment Guide
 
-This guide explains how to deploy CuraLit on a Linux server for shared classroom or team use.
+This guide explains how to deploy CuraLit on Linux or macOS for shared classroom or team use. The production setup below is Linux-specific.
+
+On Apple Silicon and ARM Linux, the startup script selects amd64 emulation for
+the default published CuraLit image. ARM Linux requires Docker to have amd64
+emulation configured; emulation can be slower. Custom images retain their
+native platform unless `CURALIT_PLATFORM` is set explicitly.
 
 ## Overview
 
@@ -26,7 +31,7 @@ cd curalit
 ```
 
 The script will:
-- Display the network address (e.g., `http://server.local:5050`)
+- Bind the web interface to the requested address and port
 - Set up Docker containers
 - Prompt for PubMed data setup
 
@@ -47,6 +52,9 @@ CURALIT_DATA_DIR=/var/lib/curalit/data ./start_curalit_server.sh --public --port
 ```
 
 **Done!** Users can now access `http://<server-hostname>:5050`
+
+The web interface has no built-in authentication. Restrict network access or
+use an authenticated reverse proxy before exposing it.
 
 ---
 
@@ -179,12 +187,14 @@ Run multiple CuraLit instances for different projects:
 
 ```bash
 # Terminal 1: Class A (port 5050)
+export COMPOSE_PROJECT_NAME=class-a
 export CURALIT_DATA_DIR=/var/lib/curalit/class-a/data
 export CURALIT_OUT_DIR=/var/lib/curalit/class-a/output
 export CURALIT_PORT=5050
 ./start_curalit_server.sh --public
 
 # Terminal 2: Class B (port 5051)
+export COMPOSE_PROJECT_NAME=class-b
 export CURALIT_DATA_DIR=/var/lib/curalit/class-b/data
 export CURALIT_OUT_DIR=/var/lib/curalit/class-b/output
 export CURALIT_PORT=5051
@@ -194,6 +204,9 @@ export CURALIT_PORT=5051
 Access:
 - Class A: `http://server:5050`
 - Class B: `http://server:5051`
+
+Use the matching `COMPOSE_PROJECT_NAME` when running `status`, `logs`, `shell`,
+or `stop` for each instance.
 
 ---
 

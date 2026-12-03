@@ -133,7 +133,7 @@ Notes:
 - Place real PubMed `.xml` files in `data/` (see [Download PubMed data](#download-pubmed-data)). Results appear in `0_out/` on your computer.
 - Compose uses the web UI from this checkout, so updates to `webui/` take effect when the CuraLit container is restarted. Search and other long-running tasks show a progress page until their results are ready.
 - The default published image is still `0.4.4`, including its CLI. To use the `0.5.0` CLI from this checkout, build the image locally with `docker compose up -d --build`. Run `docker compose exec ollama ollama pull llama3` and `docker compose exec ollama ollama pull nomic-embed-text` if the models are not installed. `./start_curalit.sh` pulls the default image again, so rebuild after using it if you need the current CLI.
-- The published image is built for amd64 (Intel/AMD). On Apple Silicon, the startup script runs CuraLit through Docker Desktop's amd64 emulation, which is slower; Qdrant and Ollama use their native images. For plain Compose, use `CURALIT_PLATFORM=linux/amd64 docker compose up -d`. With a custom `CURALIT_IMAGE`, set `CURALIT_PLATFORM` only if that image needs a specific platform.
+- The published image is built for amd64 (Intel/AMD). On Apple Silicon and ARM Linux, the startup scripts select amd64 emulation for CuraLit, which is slower; Qdrant and Ollama use their native images. ARM Linux requires Docker to have amd64 emulation configured. For plain Compose, use `CURALIT_PLATFORM=linux/amd64 docker compose up -d`. With a custom `CURALIT_IMAGE`, set `CURALIT_PLATFORM` only if that image needs a specific platform.
 - Ollama inside Docker on macOS runs on the CPU only, so answers take longer than with a native Ollama install.
 - The browser interface has no login and is bound to `localhost` only. See [docs/docker-usage.md](docs/docker-usage.md) for remote servers, running without this repository, and troubleshooting.
 - Prefer plain Compose? `docker compose up -d` uses the same [docker-compose.yml](docker-compose.yml); download models with `docker compose exec ollama ollama pull llama3`.
@@ -142,7 +142,7 @@ Notes:
 
 ## Server Deployment (for Classrooms & Teams)
 
-For shared use across a classroom or research team, run CuraLit on a Linux server accessible from multiple machines.
+For shared use across a classroom or research team, run CuraLit on a Linux or macOS machine accessible from multiple machines. The interface has no built-in authentication; restrict access or use an authenticated reverse proxy.
 
 ### Quick Setup for System Admins
 
@@ -155,7 +155,7 @@ cd curalit
 ```
 
 The script will:
-1. Display the network address where students can access the app
+1. Configure the requested network binding and port
 2. Set up persistent data directories
 3. Download and start all services
 4. Display next steps for adding PubMed data
@@ -244,12 +244,14 @@ To run multiple CuraLit instances on the same server (e.g., for different classe
 
 ```bash
 # Instance 1: Class A research
+COMPOSE_PROJECT_NAME=class-a \
 CURALIT_PORT=5050 \
 CURALIT_DATA_DIR=/var/lib/curalit/class-a/data \
 CURALIT_OUT_DIR=/var/lib/curalit/class-a/output \
 ./start_curalit_server.sh --public
 
 # Instance 2: Class B research (in a separate terminal or via tmux/screen)
+COMPOSE_PROJECT_NAME=class-b \
 CURALIT_PORT=5051 \
 CURALIT_DATA_DIR=/var/lib/curalit/class-b/data \
 CURALIT_OUT_DIR=/var/lib/curalit/class-b/output \
@@ -259,6 +261,9 @@ CURALIT_OUT_DIR=/var/lib/curalit/class-b/output \
 Then each class accesses their own instance:
 - Class A: http://server:5050
 - Class B: http://server:5051
+
+Use the matching `COMPOSE_PROJECT_NAME` with `status`, `logs`, `shell`, and
+`stop` to manage each instance.
 
 ### Security Considerations
 

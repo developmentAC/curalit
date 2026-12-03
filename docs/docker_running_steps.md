@@ -53,10 +53,11 @@ The script:
 
 Later starts are fast because the images and models are already downloaded.
 
-On Apple Silicon, the script runs the published amd64 CuraLit image using
-Docker Desktop's emulation, which can be slower. Qdrant and Ollama use their
-native images. For a custom `CURALIT_IMAGE`, the script does not force a
-platform; set `CURALIT_PLATFORM=linux/amd64` if that image needs emulation.
+On Apple Silicon and ARM Linux, the script runs the published amd64 CuraLit
+image using emulation, which can be slower. ARM Linux requires Docker to have
+amd64 emulation configured. Qdrant and Ollama use their native images. For a
+custom `CURALIT_IMAGE`, the script does not force a platform; set
+`CURALIT_PLATFORM=linux/amd64` if that image needs emulation.
 
 Other script options:
 

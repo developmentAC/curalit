@@ -6,13 +6,13 @@ services:
     platform: ${CURALIT_PLATFORM:-}
     build: .
     ports:
-      - "127.0.0.1:5050:5050"     # browser UI, only reachable from this machine
+      - "${CURALIT_SERVER_HOST:-127.0.0.1}:${CURALIT_SERVER_PORT:-5050}:5050"
     environment:
       OLLAMA_URL: http://ollama:11434
       QDRANT_URL: http://qdrant:6334
     volumes:
-      - ./data:/app/data          # put PubMed XML files here
-      - ./0_out:/app/0_out        # results and reports
+      - ${CURALIT_SERVER_DATA_DIR:-./data}:/app/data
+      - ${CURALIT_SERVER_OUT_DIR:-./0_out}:/app/0_out
       - ./webui:/app/webui:ro     # use the web UI from this checkout
     depends_on:
       - qdrant

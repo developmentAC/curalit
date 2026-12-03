@@ -5,7 +5,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/project/data" "$tmp/project/0_out"
-cp "$root/start_curalit.sh" "$tmp/project/"
+cp "$root/start_curalit.sh" "$root/curalit_platform.sh" "$tmp/project/"
 printf '<xml/>\n' > "$tmp/project/data/sample.xml"
 
 cat > "$tmp/bin/uname" <<'EOF'
@@ -53,6 +53,8 @@ run_case linux/arm64 env CURALIT_PLATFORM=linux/arm64 "$tmp/project/start_curali
 export TEST_ARCH=x86_64
 run_case native "$tmp/project/start_curalit.sh" --skip-models
 export TEST_OS=Linux TEST_ARCH=aarch64
+run_case linux/amd64 "$tmp/project/start_curalit.sh" --skip-models
+export TEST_ARCH=x86_64
 run_case native "$tmp/project/start_curalit.sh" --skip-models
 
 export TEST_OS=Darwin TEST_ARCH=arm64
