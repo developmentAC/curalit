@@ -28,11 +28,20 @@ CuraLit extracts relevant articles from PubMed XML datasets and turns them into 
   - [Overview](#overview)
   - [What's New](#whats-new)
   - [Quick Start with Docker](#quick-start-with-docker)
-  - [Server Deployment (for Classrooms & Teams)](#server-deployment-for-classrooms--teams)
+  - [Server Deployment (for Classrooms \& Teams)](#server-deployment-for-classrooms--teams)
+    - [Quick Setup for System Admins](#quick-setup-for-system-admins)
+    - [Configure Persistent Data Directories](#configure-persistent-data-directories)
+    - [Download PubMed Data](#download-pubmed-data)
+    - [Access from Multiple Machines](#access-from-multiple-machines)
+    - [Day-to-Day Server Admin Commands](#day-to-day-server-admin-commands)
+    - [Running Multiple Instances](#running-multiple-instances)
+    - [Security Considerations](#security-considerations)
   - [Requirements](#requirements)
   - [Installation](#installation)
-    - [Download PubMed data](#download-pubmed-data)
+    - [Download PubMed data](#download-pubmed-data-1)
   - [The Browser Interface](#the-browser-interface)
+    - [Zip-to and Visualizations](#zip-to-and-visualizations)
+    - [Five Steps and Copy workflow commands](#five-steps-and-copy-workflow-commands)
   - [Walkthrough: From Keywords to Answers](#walkthrough-from-keywords-to-answers)
     - [Step 1 — Search for articles](#step-1--search-for-articles)
     - [Step 2 — Explore the results](#step-2--explore-the-results)
@@ -326,11 +335,23 @@ uv run webui/app.py
 
 The web UI shells out to your compiled `curalit` binary, so anything you can do on the command line, you can do from the browser. Results, logs, and links to each run's Markdown report are shown directly on the page.
 
-### Zip-to and visualizations
+### Zip-to and Visualizations
 
 Select **Zip-to**, enter keywords and one question per line, and start the workflow. CuraLit searches the XML files, creates statistics and charts, builds a verification database and RAG index, creates an Ollama model, and answers the questions. The progress page shows each step and reports errors. Install the selected base and embedding models in Ollama and start Qdrant first.
 
+<center>
+
+![](graphics/zip-to_screenshot.png)
+A screenshot of moving from keywords to questions using Zip-to. All steps to parse articles, manage database, complete RAG support and implement Ollama models are completed automatically with one click. The steps can be handled individually, as discussed elsewhere in this document.
+</center>
+
 Each run gets its own output directory, model, and collection. Use **Ask another question** to reuse them. Models and collections take storage until removed. The generated Modelfile configures the base model; it does **not** fine-tune it. RAG supplies the article context.
+
+<center>
+
+![](graphics/zip-to_dist_packages.png)
+A screenshot of using the *Distributable Packages* feature. Here the parsing, database and other tasks can be prepared on a larger machine and packaged for use on smaller machines and users can use local AI to access the previously created Ollama models for a particular keyword set.
+</center>
 
 Choose **Create a distributable Zip-to package** to share a run. The ZIP contains the CSV, verification database, Modelfile, and embedding setting, but not model weights or the Qdrant index. Upload it on another server to rebuild the model, statistics, charts, and index; the same base and embedding models and Qdrant are required. Share packages only with intended recipients.
 
@@ -338,7 +359,7 @@ Packages up to 50 MiB can be downloaded in the browser. Larger exports stay in `
 
 Select **Visualizations** to view or regenerate interactive charts. Some charts may need network access for JavaScript resources.
 
-### Copy workflow commands
+### Five Steps and Copy workflow commands
 
 On **Manual steps** or **Zip-to**, select **Show completed CLI commands** to view and copy attempted steps. Failed jobs show only steps attempted. The last 50 opened jobs are stored in the browser profile. Commands include your keywords and questions, so review them before sharing.
 
