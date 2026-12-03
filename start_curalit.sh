@@ -10,6 +10,7 @@
 #
 # Models to download can be changed with:  CURALIT_MODELS="nomic-embed-text llama3" ./start_curalit.sh
 # The CuraLit image can be changed with:   CURALIT_IMAGE=obonhamcarter/curalit:0.4.4 ./start_curalit.sh
+# The CuraLit platform can be changed with: CURALIT_PLATFORM=linux/amd64 ./start_curalit.sh
 
 set -euo pipefail
 
@@ -17,6 +18,12 @@ cd "$(dirname "$0")"
 
 MODELS="${CURALIT_MODELS:-nomic-embed-text llama3}"
 URL="http://localhost:5050"
+
+if [ -z "${CURALIT_PLATFORM:-}" ] \
+    && [ "${CURALIT_IMAGE:-obonhamcarter/curalit:0.4.4}" = "obonhamcarter/curalit:0.4.4" ] \
+    && [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then
+    export CURALIT_PLATFORM=linux/amd64
+fi
 
 info() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 ok()   { printf '\033[1;32m ✓ \033[0m %s\n' "$*"; }
@@ -120,6 +127,6 @@ case "${1:-start}" in
     status)         check_docker; docker compose ps ;;
     logs)           check_docker; docker compose logs -f curalit ;;
     stop)           check_docker; docker compose down; ok "Stopped. Data, results and models are kept." ;;
-    -h|--help|help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
     *)              die "Unknown option '$1'. Try: ./start_curalit.sh --help" ;;
 esac

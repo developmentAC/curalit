@@ -3,6 +3,7 @@ services:
     # Pulled from Docker Hub by default. To build from this repo instead:
     #   docker compose build && docker compose up -d
     image: ${CURALIT_IMAGE:-obonhamcarter/curalit:0.4.4}
+    platform: ${CURALIT_PLATFORM:-}
     build: .
     ports:
       - "127.0.0.1:5050:5050"     # browser UI, only reachable from this machine

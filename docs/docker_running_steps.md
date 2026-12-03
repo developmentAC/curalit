@@ -53,6 +53,11 @@ The script:
 
 Later starts are fast because the images and models are already downloaded.
 
+On Apple Silicon, the script runs the published amd64 CuraLit image using
+Docker Desktop's emulation, which can be slower. Qdrant and Ollama use their
+native images. For a custom `CURALIT_IMAGE`, the script does not force a
+platform; set `CURALIT_PLATFORM=linux/amd64` if that image needs emulation.
+
 Other script options:
 
 | Command | What it does |
@@ -72,6 +77,10 @@ docker compose pull      # get the latest images from Docker Hub
 docker compose up -d     # start all three services in the background
 docker compose ps        # check: curalit should say "(healthy)"
 ```
+
+On Apple Silicon, prefix both Compose commands with
+`CURALIT_PLATFORM=linux/amd64` to run the published CuraLit image under
+emulation. This setting applies only to CuraLit.
 
 Then download the models as shown in step 4.
 
