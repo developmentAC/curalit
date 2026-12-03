@@ -34,24 +34,24 @@ data_dir="./data/"
 echo -e "${BLUE}INFO:${NC} Define data directories"
 
 echo -e "${BLUE}INFO:${NC} Command to launch CuraLit"
-./curalit search -k "$kw1" -k "$kw2" -k "$kw3" -d ./data -o "$results_dir"
+target/release/curalit search -k "$kw1" -k "$kw2" -k "$kw3" -d ./data -o "$results_dir"
 
 echo -e "${BLUE}INFO:${NC} Command to build statistics report"
-./curalit stats -c 0_out/"$results_dir"results.csv
+target/release/curalit stats -c 0_out/"$results_dir"results.csv
 
 echo -e "${BLUE}INFO:${NC} Command to build RAG database"
-./curalit rag-build -c 0_out/"$results_dir"results.csv
+target/release/curalit rag-build -c 0_out/"$results_dir"results.csv
 
 
 echo -e "${BLUE}INFO:${NC} Command to build database"
-./curalit db-build -k "$kw1" -k "$kw2" -k "$kw3" -d "$data_dir"
+target/release/curalit db-build -k "$kw1" -k "$kw2" -k "$kw3" -d "$data_dir"
 
 echo -e "${BLUE}INFO:${NC} Command to ask a question"
 myQ="Describe a research project concerning prosthetics. Please provide several articles to read on the subject. Comment on the articles and provide a summary of the research project. Please provide references to the articles."
 
 echo -e "${YELLOW}INFO:${NC} Question to ask: {$myQ}"
 
-./curalit rag-generate -m llama3 -q "$myQ"    
+target/release/curalit rag-generate -m llama3.2 -q "$myQ"    
 
 
 
@@ -62,5 +62,5 @@ myQ="MY next question is: Describe a research project concerning joint analysis 
 
 echo -e "${YELLOW}INFO:${NC} Question to ask: {$myQ}"
 
-./curalit rag-generate -m llama3 -q "$myQ"    
+target/release/curalit rag-generate -m llama3.2 -q "$myQ"    
 
