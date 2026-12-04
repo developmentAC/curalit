@@ -117,6 +117,7 @@ Day-to-day commands:
 | `./start_curalit.sh logs` | Follow the CuraLit logs |
 | `./start_curalit.sh stop` | Stop everything; data, results and models are kept |
 | `./start_curalit.sh --skip-models` | Start without downloading the Ollama models |
+| `CURALIT_MODELS="nomic-embed-text llama3 phi3 ornith" ./start_curalit.sh` | Install extra models `ornith` and `phi3` in addition to the default `llama3` and `nomic-embed-text` and then start Curalit. Note this may take time to install extra models.
 
 Example session from the command line:
 
